@@ -1,6 +1,6 @@
 import numpy as np
-import urllib.request
 from PIL import Image
+import matplotlib.pyplot as plt
 
 def compute_gradient_energy(image: np.ndarray) -> np.ndarray:
     Img = image.astype(np.float64)
@@ -12,7 +12,6 @@ def compute_gradient_energy(image: np.ndarray) -> np.ndarray:
         return energy
     
     dx = np.zeros_like(Img)
-    # Fixed slicing from 2 to 2:
     dx[:, 1:-1] = Img[:, 2:] - Img[:, :-2]
     dx[:, 0] = Img[:, 1] - Img[:, 0]
     dx[:, -1] = Img[:, -1] - Img[:, -2]
@@ -26,7 +25,6 @@ def compute_gradient_energy(image: np.ndarray) -> np.ndarray:
 
 def find_vertical_seam(energy_map: np.ndarray) -> np.ndarray:
     rows, cols = energy_map.shape
-    # Fixed: copy the energy map array instead of saving shape tuple
     M = energy_map.copy()
 
     for i in range(1, rows):
@@ -70,19 +68,68 @@ def vertical_seam(image: np.ndarray, seam: np.ndarray) -> np.ndarray:
             output[r, :] = np.delete(image[r, :], c_idx)
     return output
 
+# --- NEW FUNCTIONS FOR 2D SEAM CARVING USING THE TRANSPOSE TRICK ---
+
+def transpose_image(image: np.ndarray) -> np.ndarray:
+    """Transposes both 2D (grayscale) and 3D (RGB) images correctly."""
+    if image.ndim == 3:
+        return np.transpose(image, (1, 0, 2))  # Swap rows and columns, keep channels
+    return image.T
+
+def horizontal_seam(image: np.ndarray, seam: np.ndarray) -> np.ndarray:
+    """Removes a horizontal seam by transposing, pulling a vertical seam, and transposing back."""
+    transposed = transpose_image(image)
+    carved_transposed = vertical_seam(transposed, seam)
+    return transpose_image(carved_transposed)
+
+
 if __name__ == "__main__":
-    url = "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/PNG_transparency_demonstration_1.png/280px-PNG_transparency_demonstration_1.png"
-    print("Downloading sample image...")
-    urllib.request.urlretrieve(url, "seam_sample.png")
-    img = Image.open("seam_sample.png").convert('RGB')
+    # Load image
+    img = Image.open("Images/aeroplane.jpg").convert('RGB')
     Original_Img = np.array(img)
-    
     print(f"Original Image Dimensions: {Original_Img.shape}")
 
+    initial_energy_map = compute_gradient_energy(Original_Img)
+
     current_image = Original_Img.copy()
-    for step in range(20):  # Carving 20 columns
+    num_cols_to_carve = 50
+    num_rows_to_carve = 50
+    
+    # 1. Carve Columns (Vertical Seams)
+    for step in range(num_cols_to_carve):
         energy_map = compute_gradient_energy(current_image)
         target_seam = find_vertical_seam(energy_map)
         current_image = vertical_seam(current_image, target_seam)
+        
+    # 2. Carve Rows (Horizontal Seams)
+    for step in range(num_rows_to_carve):
+        transposed_img = transpose_image(current_image)
+        energy_map = compute_gradient_energy(transposed_img)
+        target_seam = find_vertical_seam(energy_map)
+        current_image = horizontal_seam(current_image, target_seam)
     
-    print(f"New Dimensions after Seam Carving: {current_image.shape}")
+    print(f"New Dimensions after 2D Seam Carving: {current_image.shape}")
+
+    # Create a padded background to visually show the missing pixels
+    # We make a white canvas matching the original size, then paste the carved image over it
+    padded_result = np.ones_like(Original_Img) * 255  # White background
+    h_carved, w_carved, _ = current_image.shape
+    padded_result[0:h_carved, 0:w_carved] = current_image
+
+    # Plotting the comparison
+    plt.figure(figsize=(12, 6))
+    
+    # Panel 1: Original Image
+    plt.subplot(1, 2, 1)
+    plt.imshow(Original_Img)
+    plt.title(f"Original Image\n{Original_Img.shape[1]}x{Original_Img.shape[0]}")
+    plt.axis('on')  # Turn grid lines/axes on to physically track coordinates
+    
+    # Panel 2: Resized Image with Padded Border
+    plt.subplot(1, 2, 2)
+    plt.imshow(padded_result)
+    plt.title(f"2D Carved Result (-50px width, -50px height)\nWhite area represents removed pixels")
+    plt.axis('on')  # Axis helps verify the exact index where the image cuts off
+    
+    plt.tight_layout()
+    plt.show()
