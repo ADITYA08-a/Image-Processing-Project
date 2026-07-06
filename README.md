@@ -10,7 +10,7 @@ A Python implementation of content-aware image resizing in both horizontal and v
 - **Implementation:** Computed Sobel-like derivative approximations for spatial gradients ($dx$ and $dy$) across all color channels. 
 
 
-### Task 2: 1D Seam Carving (Vertical Columns)
+### Task 2: Seam Carving 
 - **Objective:** Expand the seam carver to seamlessly scale to desired width *and* height.
 - **Implementation:** Utilized **Dynamic Programming** to build a cumulative energy matrix ($M$). The algorithm tracks optimal paths where each step down minimizes the cumulative cost of its three upper neighbors. Backtracking from the minimum value in the last row determines the optimal vertical seam, which is then deleted across all color channels. Leveraged the **Transpose Trick**. To carve rows, the image is transposed , turning horizontal seams into vertical ones. 
 
