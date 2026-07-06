@@ -41,14 +41,35 @@ def compute_homomorphic_filtering(image: np.ndarray, cutoff_d0: float = 30.0, or
     return output_image
 
 if __name__ == '__main__':
-    # Fetching a real image
-    url = "https://upload.wikimedia.org/wikipedia/commons/b/b4/Severe_vignetting.jpg"
-    print("Downloading sample image...")
-    urllib.request.urlretrieve(url, "vignette_sample.jpg")
+    import matplotlib.pyplot as plt
     
-    img = Image.open("vignette_sample.jpg").convert('L').resize((400, 300))
+    # Load as grayscale ('L') and normalize
+    img = Image.open("Images/pexels-nomino-5933191.jpg").convert('L').resize((400, 300))
     corrupted_image = np.array(img) / 255.0
 
     print(f"Corrupted Image. Contrast range: [{np.min(corrupted_image):.2f}, {np.max(corrupted_image):.2f}]")
+    
+    # Run the filter
     restored_image = compute_homomorphic_filtering(corrupted_image)
     print(f'Filter Execution : Complete. Restored range : [{np.min(restored_image):.2f}, {np.max(restored_image):.2f}]')
+    
+    # Crucial step: Clip values to valid [0.0, 1.0] range for safe visualization
+    restored_clipped = np.clip(restored_image, 0.0, 1.0)
+
+    # Plotting side-by-side
+    plt.figure(figsize=(10, 5))
+    
+    # Left subplot: Original
+    plt.subplot(1, 2, 1)
+    plt.imshow(corrupted_image, cmap='gray')
+    plt.title('Original (Before Effect)')
+    plt.axis('off') # Hides axis ticks
+    
+    # Right subplot: Filtered
+    plt.subplot(1, 2, 2)
+    plt.imshow(restored_clipped, cmap='gray')
+    plt.title('Homomorphic Filter (After Effect)')
+    plt.axis('off')
+    
+    plt.tight_layout()
+    plt.show() # Launches the window
