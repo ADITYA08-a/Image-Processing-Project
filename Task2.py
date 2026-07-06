@@ -57,13 +57,13 @@ def custom_affine_warp(image: np.ndarray, M: np.ndarray, output_shape: tuple) ->
     return flat_output.reshape(out_rows, out_cols)
 
 if __name__ == "__main__":
-    url = "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Left_side_of_checkerboard.jpg/320px-Left_side_of_checkerboard.jpg"
-    print("Downloading sample image...")
-    urllib.request.urlretrieve(url, "checkerboard.jpg")
-    img = Image.open("checkerboard.jpg").convert('L')
+    import matplotlib.pyplot as plt
+    
+    # Load and normalize image
+    img = Image.open("Images/Task2_image.png").convert('L')
     image_np = np.array(img) / 255.0
 
-    # Define a basic 3x3 Rotation/Scale Matrix
+    # Define a basic 3x3 Rotation/Scale Matrix (15 degrees rotation + translation)
     theta = np.radians(15)
     cos_theta, sin_theta = np.cos(theta), np.sin(theta)
     M = np.array([
@@ -72,5 +72,27 @@ if __name__ == "__main__":
         [0, 0, 1]
     ])
 
+    # Run the warp engine
     warped = custom_affine_warp(image_np, M, image_np.shape)
     print(f"Warp complete. Output shape: {warped.shape}")
+    
+    # Clip values defensively to a clean [0.0, 1.0] range
+    warped_clipped = np.clip(warped, 0.0, 1.0)
+
+    # Plotting side-by-side
+    plt.figure(figsize=(10, 5))
+    
+    # Left Subplot: Original Image
+    plt.subplot(1, 2, 1)
+    plt.imshow(image_np, cmap='gray')
+    plt.title('Original Image')
+    plt.axis('off')
+    
+    # Right Subplot: Warped Image
+    plt.subplot(1, 2, 2)
+    plt.imshow(warped_clipped, cmap='gray')
+    plt.title('Warped Image (Affine Transform)')
+    plt.axis('off')
+    
+    plt.tight_layout()
+    plt.show() # Opens the interactive viewer window
